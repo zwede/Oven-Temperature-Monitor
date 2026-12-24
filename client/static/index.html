@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Oven Temperature Monitor</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-logo" src="/butterfly-logo.svg" alt="Butterfly">
+          <h1>Oven Temperature Monitor</h1>
+        </div>
+        <button id="exit-button" class="button secondary" type="button">Exit client</button>
+      </header>
+
+      <section class="connection card" aria-label="Connection">
+        <div class="connection-status">
+          <span id="status-dot" class="status-dot"></span>
+          <div>
+            <strong id="connection-status">Connecting</strong>
+            <p id="connection-detail" class="muted">Starting the ESPHome connection…</p>
+          </div>
+        </div>
+        <form id="host-form" class="host-form">
+          <label for="host-input">ESP32 hostname or IP</label>
+          <div class="host-controls">
+            <input id="host-input" name="host" autocomplete="off" spellcheck="false">
+            <button class="button primary" type="submit">Connect</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="chart-card card" aria-label="Temperature graph">
+        <div class="chart-wrap">
+          <canvas id="temperature-chart" aria-label="Probe temperatures by timestamp" role="img"></canvas>
+          <div id="empty-state" class="empty-state">
+            <strong>Waiting for ESP32 readings</strong>
+            <span>Check that the device and laptop are on the same network.</span>
+          </div>
+        </div>
+        <p class="chart-hint muted">
+          Scroll to zoom Y; Shift+scroll or horizontal scroll to zoom X; left-drag to pan;
+          double-click to reset.
+        </p>
+      </section>
+
+      <section class="probes card" aria-label="Probe line settings">
+        <div class="section-title">
+          <div>
+            <h2>Probe lines</h2>
+            <p class="muted">Choose a display name and color for each channel.</p>
+          </div>
+        </div>
+        <div id="probe-settings" class="probe-settings"></div>
+      </section>
+
+      <footer>
+        <span>CSV contains raw ADC counts and ESP32-anchored timestamps.</span>
+        <button id="export-button" class="button primary" type="button" disabled>
+          Save CSV
+        </button>
+      </footer>
+    </main>
+    <script src="/chart.umd.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

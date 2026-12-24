@@ -1,0 +1,7 @@
+trial_number, trial_name, video_start_time, video_timelapse_frame_rate, video_ocr_crop, video_threshold, ch1_probe, ch2_probe, ch3_probe, ch4_probe, control_probe
+0, bad time stamp don't use,2026-12-20T16:07:54-08:00, 1,  "0.3056,0.2852,0.3125,0.1133", 100, p1, p2, p3, p4, pc
+1,bad time stamp don't use,2026-12-20T22:21:20-08:00, .1, "0.2556,0.5452,0.2125,0.0633", 50, p1, p2, p3, p4, pc
+2, bad time stamp don't use,2026-12-21T19:12:05-08:00, .1, "0.5096,0.4702,0.1725,0.0533", 30, p1, p2, p3, p4, pc
+3, bad time stamp don't use,2026-12-21T22:52:09-08:00, .1, "0.5096,0.4602,0.1725,0.0633", 30, p1, p2, p3, p4, pc
+4, this is the one,2026-12-23T21:53:39-08:00, .1, "0.3296,0.5752,0.1625,0.0593", 80, p1, p2, p3, p4, pc
+5, this is the one,2026-12-24T11:15:40-08:00, .1, "0.3296,0.5752,0.1625,0.0593", 80, p1, p2, p3, p4, pc

@@ -1,0 +1,237 @@
+substitutions:
+  device_name: oven-temperature-monitor
+  friendly_name: Oven Temperature Monitor
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  includes:
+    - temperature_record.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          id(session_id) = esp_random();
+          char session[9];
+          snprintf(session, sizeof(session), "%08lx",
+                   static_cast<unsigned long>(id(session_id)));
+          id(session_id_text).publish_state(session);
+
+esp32:
+  board: esp32doit-devkit-v1
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  id: api_server
+  batch_delay: 20ms
+  reboot_timeout: 0s
+  listen_backlog: 1
+  max_connections: 1
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 0s
+  ap:
+    ssid: OvenTempMonitor-Setup
+    password: !secret ota_password
+captive_portal:
+
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+  scan: true
+  frequency: 100kHz
+
+ads1115:
+  - address: 0x48
+    id: ads_hub
+
+time:
+  - platform: sntp
+    id: network_time
+
+globals:
+  - id: session_id
+    type: uint32_t
+    initial_value: "0"
+  - id: next_sequence
+    type: uint32_t
+    initial_value: "0"
+  - id: time_anchor_timestamp
+    type: uint32_t
+    initial_value: "0"
+  - id: time_anchor_sequence
+    type: uint32_t
+    initial_value: "0"
+  - id: time_anchor_set
+    type: bool
+    initial_value: "false"
+  - id: first_record_uptime_ms
+    type: uint32_t
+    initial_value: "0"
+
+sensor:
+  - platform: ads1115
+    ads1115_id: ads_hub
+    multiplexer: A0_GND
+    gain: 4.096
+    sample_rate: 860
+    update_interval: 200ms
+    name: Probe 1 Voltage Average
+    id: probe_1_voltage
+    internal: true
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 4
+    force_update: true
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
+
+  - platform: ads1115
+    ads1115_id: ads_hub
+    multiplexer: A1_GND
+    gain: 4.096
+    sample_rate: 860
+    update_interval: 200ms
+    name: Probe 2 Voltage Average
+    id: probe_2_voltage
+    internal: true
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 4
+    force_update: true
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
+
+  - platform: ads1115
+    ads1115_id: ads_hub
+    multiplexer: A2_GND
+    gain: 4.096
+    sample_rate: 860
+    update_interval: 200ms
+    name: Probe 3 Voltage Average
+    id: probe_3_voltage
+    internal: true
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 4
+    force_update: true
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
+
+  - platform: ads1115
+    ads1115_id: ads_hub
+    multiplexer: A3_GND
+    gain: 4.096
+    sample_rate: 860
+    update_interval: 200ms
+    name: Probe 4 Voltage Average
+    id: probe_4_voltage
+    internal: true
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 4
+    force_update: true
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
+    on_value:
+      then:
+        - lambda: |-
+            if (id(next_sequence) == UINT32_MAX) {
+              id(session_id) = esp_random();
+              id(next_sequence) = 0;
+              id(time_anchor_timestamp) = 0;
+              id(time_anchor_sequence) = 0;
+              id(time_anchor_set) = false;
+              id(first_record_uptime_ms) = 0;
+
+              char session[9];
+              snprintf(session, sizeof(session), "%08lx",
+                       static_cast<unsigned long>(id(session_id)));
+              id(session_id_text).publish_state(session);
+            }
+
+            const uint32_t sequence = ++id(next_sequence);
+            const int16_t probe_1 =
+                oven_monitor::adc_count_from_voltage(id(probe_1_voltage).state);
+            const int16_t probe_2 =
+                oven_monitor::adc_count_from_voltage(id(probe_2_voltage).state);
+            const int16_t probe_3 =
+                oven_monitor::adc_count_from_voltage(id(probe_3_voltage).state);
+            const int16_t probe_4 =
+                oven_monitor::adc_count_from_voltage(id(probe_4_voltage).state);
+
+            if (sequence == 1) {
+              id(first_record_uptime_ms) = millis();
+            }
+            if (!id(time_anchor_set) && id(network_time).now().is_valid()) {
+              id(time_anchor_sequence) = sequence;
+              id(time_anchor_timestamp) = id(network_time).now().timestamp;
+              id(time_anchor_set) = true;
+            }
+
+            uint32_t timestamp = 0;
+            if (id(time_anchor_set)) {
+              const int64_t delta =
+                  static_cast<int64_t>(sequence) -
+                  static_cast<int64_t>(id(time_anchor_sequence));
+              const int64_t candidate =
+                  static_cast<int64_t>(id(time_anchor_timestamp)) + delta;
+              if (candidate > 0 && candidate <= UINT32_MAX) {
+                timestamp = static_cast<uint32_t>(candidate);
+              }
+            }
+            const uint32_t uptime_ms =
+                id(first_record_uptime_ms) + (sequence - 1) * 1000;
+
+            char payload[192];
+            snprintf(
+                payload, sizeof(payload),
+                "{\"session\":\"%08lx\",\"sequence\":%lu,"
+                "\"timestamp\":%lu,\"uptime_ms\":%lu,"
+                "\"unit\":\"ADC counts\",\"values\":[%d,%d,%d,%d],"
+                "\"attempt\":1}",
+                static_cast<unsigned long>(id(session_id)),
+                static_cast<unsigned long>(sequence),
+                static_cast<unsigned long>(timestamp),
+                static_cast<unsigned long>(uptime_ms),
+                probe_1,
+                probe_2,
+                probe_3,
+                probe_4);
+            id(record_stream).publish_state(payload);
+
+text_sensor:
+  - platform: template
+    id: session_id_text
+    name: Temperature Session ID
+    update_interval: never
+
+  - platform: template
+    id: record_stream
+    name: Temperature Record Stream
+    update_interval: never
