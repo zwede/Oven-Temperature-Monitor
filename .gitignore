@@ -1,7 +1,5 @@
 /secrets.yaml
 /.esphome/
-/build/
-/dist/
 .venv/
 venv/
 ENV/
