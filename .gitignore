@@ -45,7 +45,7 @@ coverage/
 *.rar
 *.tar
 *.gz
-*.exe
+# *.exe
 *.dll
 *.so
 *.dylib
